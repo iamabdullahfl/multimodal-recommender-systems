@@ -1,11 +1,6 @@
 """
 app.py
 
-Gradio demo for Aurora-X — HuggingFace Spaces compatible.
-
-    python app.py [--ckpt checkpoints/epoch_020.pt] [--raw_dir data/raw]
-
-The demo exposes two tabs:
     1. Recommend — enter a user ID, get a ranked item list with descriptions.
     2. Embed Item — paste a description + image path, see the 256-d embedding.
 """
