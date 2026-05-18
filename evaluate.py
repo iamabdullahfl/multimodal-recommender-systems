@@ -1,9 +1,8 @@
 """
 evaluate.py
 
-Run Precision@10, Recall@10, and NDCG@10 on the held-out test split.
+Run Precision@10, Recall@10, and NDCG@10 
 
-    python evaluate.py --ckpt checkpoints/epoch_020.pt [--raw_dir data/raw]
 """
 
 import argparse
