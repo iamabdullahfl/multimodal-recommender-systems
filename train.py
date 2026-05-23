@@ -1,15 +1,3 @@
-"""
-train.py
-
-End-to-end training script for Aurora-X.
-
-    python train.py [--raw_dir data/raw] [--epochs 20] [--device cpu]
-
-Expects generate_data.py to have been run first.  Saves a checkpoint every
-eval_every epochs and prints Precision@10, Recall@10, NDCG@10 on the val
-split.  After training finishes, the FAISS index is built from the best
-checkpoint and saved alongside it.
-"""
 
 import argparse
 import os
