@@ -1,9 +1,4 @@
-"""
-evaluate.py
 
-Run Precision@10, Recall@10, and NDCG@10 
-
-"""
 
 import argparse
 from collections import defaultdict
