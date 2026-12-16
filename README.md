@@ -2,8 +2,6 @@
 
 Aurora-X is a multimodal recommendation experiment. It encodes item text with BERT-base and images with ResNet-50, projects the features into a shared 256-dimensional representation, and uses FAISS for nearest-neighbour retrieval. The training pipeline uses Bayesian Personalized Ranking (BPR) with a synthetic catalogue.
 
-![Aurora-X pipeline](docs/aurora-x-pipeline.svg)
-
 ## Project layout
 
 ```text
