@@ -1,109 +1,71 @@
 # Aurora-X
 
-A multimodal recommender that fuses BERT-base text embeddings and ResNet-50 image
-embeddings into a shared 256-dim space, then uses FAISS for fast nearest-neighbour
-retrieval.  Trained end-to-end with Bayesian Personalised Ranking on a synthetic
-catalogue of 1,000 items and 200 users.
+Aurora-X is a multimodal recommendation experiment. It encodes item text with BERT-base and images with ResNet-50, projects the features into a shared 256-dimensional representation, and uses FAISS for nearest-neighbour retrieval. The training pipeline uses Bayesian Personalized Ranking (BPR) with a synthetic catalogue.
 
----
+![Aurora-X pipeline](docs/aurora-x-pipeline.svg)
 
 ## Project layout
 
-```
-aurora-x/
+```text
+.
 ├── aurora_x/
-│   ├── config.py            dataclasses for every config group
+│   ├── config.py
 │   ├── data/
-│   │   └── catalogue.py     dataset loading, splits, BPRDataset
 │   ├── models/
-│   │   ├── embed_fuser.py   BERT + ResNet-50 + FusionMLP → AuroraX
-│   │   └── bpr_loss.py      soft BPR loss
 │   ├── retrieval/
-│   │   ├── ann_index.py     FAISS ItemIndex + embedding builder
-│   │   └── ranking_metrics.py  Precision/Recall/NDCG @K
 │   └── serving/
-│       ├── flask_api.py     REST API (/health /embed /recommend /reindex)
-│       └── storage.py       checkpoint save/load abstraction
 ├── scripts/
-│   └── generate_data.py     one-off synthetic data generation
-├── train.py                 training loop
-├── evaluate.py              test-split evaluation
-├── app.py                   Gradio demo (HF Spaces ready)
+├── train.py
+├── evaluate.py
+├── app.py
 └── requirements.txt
 ```
-
----
 
 ## Quickstart
 
 ```bash
 pip install -r requirements.txt
-
-# 1. generate synthetic catalogue
 python scripts/generate_data.py --out_dir data/raw
-
-# 2. train
 python train.py --raw_dir data/raw --epochs 20 --device cpu
-
-# 3. evaluate on test split
 python evaluate.py --raw_dir data/raw
+```
 
-# 4a. REST API
+Run the API or demo after training:
+
+```bash
 python -m aurora_x.serving.flask_api --raw_dir data/raw
-
-# 4b. Gradio demo
 python app.py --raw_dir data/raw
 ```
 
----
+## Model pipeline
 
-## Architecture
+- Text description → BERT-base representation.
+- Item image → ResNet-50 pooled representation.
+- Feature fusion → projection to a normalized 256-dimensional item vector.
+- User embedding → BPR ranking objective against positive and sampled negative items.
+- FAISS → approximate nearest-neighbour retrieval over item vectors.
 
-```
-text description  →  BERT-base [CLS]  →  768-d
-item image        →  ResNet-50 pool   →  2048-d
-                                           ↓
-                         concat [3072-d] → Linear(512) → ReLU → Dropout → Linear(256) → L2-norm
-                                                                                              ↓
-user id           →  Embedding table  →  256-d  ──────────────── dot product ────────── item score
-```
+## API
 
-Training minimises soft BPR loss:
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/health` | Service health |
+| POST | `/embed` | Create an item embedding |
+| POST | `/recommend` | Retrieve recommendations for a user |
+| POST | `/reindex` | Rebuild the FAISS index |
 
-```
-L = -mean( log σ( dot(u,p) - dot(u,n) - margin ) )
-```
+## Example metrics
 
-where `p` is a positive item and `n` is sampled uniformly from items the user
-has not interacted with.
+The existing README records an example synthetic-data run:
 
----
+| Metric | Example value |
+|---|---:|
+| Precision@10 | ~0.05 |
+| Recall@10 | ~0.12 |
+| NDCG@10 | ~0.09 |
 
-## REST API
+These values are not evidence of production recommendation quality. Synthetic interactions are useful for exercising the pipeline, but meaningful evaluation requires a documented real dataset, a leakage-safe split, baselines, and repeated runs.
 
-| Method | Endpoint     | Body / Params                                  |
-|--------|--------------|------------------------------------------------|
-| GET    | `/health`    | —                                              |
-| POST   | `/embed`     | `{"description": "…", "image_path": "…"}`     |
-| POST   | `/recommend` | `{"user_id": int, "top_k": int}`               |
-| POST   | `/reindex`   | —  (rebuilds FAISS index from current weights) |
+## Reproducibility notes
 
----
-
-## Config
-
-All hyperparameters live in `aurora_x/config.py` as plain Python dataclasses.
-Change values there or override them via the CLI flags exposed by `train.py`.
-
----
-
-## Metrics (example run on synthetic data)
-
-| Metric        | Val   |
-|---------------|-------|
-| Precision@10  | ~0.05 |
-| Recall@10     | ~0.12 |
-| NDCG@10       | ~0.09 |
-
-Numbers are expected to be low on random synthetic data — the point is that
-the pipeline runs end-to-end and the retrieval layer is wired up correctly.
+The synthetic catalogue contains 1,000 items and 200 users. Record dataset generation settings, random seeds, model checkpoints, and evaluation configuration with each experiment. Do not compare results across runs unless the data split and evaluation protocol are held constant.
